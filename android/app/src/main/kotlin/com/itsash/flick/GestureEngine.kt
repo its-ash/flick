@@ -16,10 +16,10 @@ import android.util.Log
  *
  * Input choice:
  * - chop: TYPE_LINEAR_ACCELERATION (gravity removed by the platform fusion), else raw
- *   accelerometer through [GravityFilter]. With "work with the screen off" the wake-up
- *   variant of the sensor is preferred (it keeps delivering while the CPU sleeps) and
- *   events are never batched. Proximity is only registered when the optional pocket gate
- *   is on, or for Wave;
+ *   accelerometer through [GravityFilter], paired with raw accelerometer (free-fall
+ *   rejection) and gyroscope when present (wrist-whip verification, tumble rejection).
+ *   With "work with the screen off" the wake-up variant is preferred and events are never
+ *   batched. Proximity is only registered when the optional pocket gate is on, or for Wave;
  * - pickup / flip: TYPE_GRAVITY, else the same filter's gravity;
  * - twist: gyroscope (all 3 axes).
  * - chop on Motorola phones: the vendor "ChopChop Wakeup" sensor (com.motorola.sensor.chopchop),
@@ -101,14 +101,15 @@ class GestureEngine(
         val needStream = needChop && (!hw || source != "service")
         val linear = pick(Sensor.TYPE_LINEAR_ACCELERATION, wakeUp)
         val gravity = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
+        val hasGyro = pick(Sensor.TYPE_GYROSCOPE, wakeUp) != null
         accelForChop = needStream && linear == null
         accelForPose = needPose && gravity == null
         val want = buildSet {
             if (hw) add(chopSensor!!.type)
             if (needStream && linear != null) add(Sensor.TYPE_LINEAR_ACCELERATION)
             if (needPose && gravity != null) add(Sensor.TYPE_GRAVITY)
-            if (accelForChop || accelForPose) add(Sensor.TYPE_ACCELEROMETER)
-            if (Gesture.TWIST in gestures) add(Sensor.TYPE_GYROSCOPE)
+            if (needStream || accelForPose) add(Sensor.TYPE_ACCELEROMETER)
+            if (Gesture.TWIST in gestures || (needStream && hasGyro)) add(Sensor.TYPE_GYROSCOPE)
             if (needProx) add(Sensor.TYPE_PROXIMITY)
         }
         if (!needProx) {
@@ -126,7 +127,7 @@ class GestureEngine(
             val s = when (type) {
                 Sensor.TYPE_PROXIMITY -> sensors.getDefaultSensor(type, true) ?: sensors.getDefaultSensor(type)
                 Sensor.TYPE_LINEAR_ACCELERATION -> linear
-                Sensor.TYPE_ACCELEROMETER -> pick(type, wakeUp)
+                Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE -> pick(type, wakeUp)
                 chopSensor?.type -> chopSensor
                 else -> sensors.getDefaultSensor(type)
             } ?: continue
@@ -196,15 +197,21 @@ class GestureEngine(
             }
             Sensor.TYPE_GRAVITY -> feedPose(t, v[0], v[1], v[2])
             Sensor.TYPE_ACCELEROMETER -> {
-                filter.update(t, v[0], v[1], v[2])
-                if (accelForChop) {
-                    countSample()
-                    feedChop(t, filter.linear[0], filter.linear[1], filter.linear[2])
+                if (Gesture.CHOP in enabled) chop.addRawAccel(t, v[0], v[1], v[2])
+                if (accelForChop || accelForPose) {
+                    filter.update(t, v[0], v[1], v[2])
+                    if (accelForChop) {
+                        countSample()
+                        feedChop(t, filter.linear[0], filter.linear[1], filter.linear[2])
+                    }
+                    if (accelForPose) feedPose(t, filter.gravity[0], filter.gravity[1], filter.gravity[2])
                 }
-                if (accelForPose) feedPose(t, filter.gravity[0], filter.gravity[1], filter.gravity[2])
             }
-            Sensor.TYPE_GYROSCOPE -> if (Gesture.TWIST in enabled && twist.add(t, v[0], v[1], v[2])) {
-                emit(Gesture.TWIST)
+            Sensor.TYPE_GYROSCOPE -> {
+                if (Gesture.CHOP in enabled) chop.addGyro(t, v[0], v[1], v[2])
+                if (Gesture.TWIST in enabled && twist.add(t, v[0], v[1], v[2])) {
+                    emit(Gesture.TWIST)
+                }
             }
             Sensor.TYPE_PROXIMITY -> {
                 // Some phones report a max range of 8 but 5 for "far": only a small value is near.

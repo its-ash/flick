@@ -304,10 +304,171 @@ class DetectorsTest {
         val out = ArrayList<Long>()
         for (i in 0 until t.n) {
             val ts = i * STEP * MS
-            f.update(ts, t.x[i], t.y[i] + 9.8f, t.z[i])
+            val ax = t.x[i]
+            val ay = t.y[i] + 9.8f
+            val az = t.z[i]
+            d.addRawAccel(ts, ax, ay, az)
+            f.update(ts, ax, ay, az)
             if (d.add(ts, f.linear[0], f.linear[1], f.linear[2])) out.add(i * STEP)
         }
         assertEquals(out.toString(), 1, out.size)
+    }
+
+    /** Runs linear accel, raw accel and gyro traces together into [ChopDetector]. */
+    private fun runMultiSensor(
+        lin: Trace,
+        raw: Trace,
+        gyro: Trace,
+        d: ChopDetector = ChopDetector(),
+    ): List<Long> {
+        val out = ArrayList<Long>()
+        for (i in 0 until lin.n) {
+            val ts = i * STEP * MS
+            d.addRawAccel(ts, raw.x[i], raw.y[i], raw.z[i])
+            d.addGyro(ts, gyro.x[i], gyro.y[i], gyro.z[i])
+            if (d.add(ts, lin.x[i], lin.y[i], lin.z[i])) out.add(i * STEP)
+        }
+        return out
+    }
+
+    @Test
+    fun realChopWithRawAccelAndGyroFires() {
+        // Motorola knife-grip double chop: linear accel along X (+ - + -), gravity along -X,
+        // wrist whip gyro along Z (+ - +) peaking between accel lobes, plus post-chop aim turn.
+        val lin = doubleChop(X, amp = 55f, first = 1000, gap = 220, ms = 4000)
+        val raw = Trace(4000).apply {
+            for (i in 0 until n) { x[i] = lin.x[i] + 9.8f; y[i] = lin.y[i]; z[i] = lin.z[i] }
+        }
+        val gyro = Trace(4000).apply {
+            pulse(1020, 90, 14f, Z)
+            pulse(1120, 110, -14f, Z)
+            pulse(1240, 100, 14f, Z)
+            // User rotates wrist after the chop ends to point the torch during END_WAIT.
+            pulse(1480, 160, 8f, Y)
+            noise(0.1f)
+        }
+        val d = ChopDetector()
+        val fired = runMultiSensor(lin, raw, gyro, d)
+        assertEquals("${d.lastMotion} $fired", 1, fired.size)
+
+        // Gentle chop at High sensitivity still fires with modest elbow/wrist rotation.
+        val gentleLin = doubleChop(X, amp = 32f, first = 1000, gap = 240, ms = 4000)
+        val gentleRaw = Trace(4000).apply {
+            for (i in 0 until n) { x[i] = gentleLin.x[i] + 9.8f; y[i] = gentleLin.y[i]; z[i] = gentleLin.z[i] }
+        }
+        val gentleGyro = Trace(4000).apply {
+            pulse(1020, 90, 4f, Z)
+            pulse(1120, 110, -4f, Z)
+            pulse(1240, 100, 4f, Z)
+            noise(0.1f)
+        }
+        val gd = ChopDetector(ChopDetector.HIGH)
+        assertEquals(gd.lastMotion, 1, runMultiSensor(gentleLin, gentleRaw, gentleGyro, gd).size)
+    }
+
+    @Test
+    fun throwOntoBedWithFreefallAndBounceDoesNotFire() {
+        // Hand toss (+38), 220 ms free-fall (raw accel ~0g), mattress impact (-55), bounce (+38), settle (-20).
+        val lin = Trace(4000).apply {
+            pulse(1000, 80, 38f, Z)
+            // Free-fall (1080..1300): linear = -g
+            for (i in 108..130) z[i] = -9.8f
+            pulse(1310, 70, -55f, Z)
+            pulse(1390, 70, 38f, Z)
+            pulse(1470, 70, -20f, Z)
+            noise(0.1f)
+        }
+        val raw = Trace(4000).apply {
+            for (i in 0 until n) {
+                val t = i * STEP
+                z[i] = if (t in 1080L..1300L) 0.4f else lin.z[i] + 9.8f
+            }
+        }
+        val gyro = Trace(4000).apply {
+            pulse(1000, 320, 7f, X) // one-way toss spin
+            pulse(1320, 120, -3f, X)
+            noise(0.1f)
+        }
+        assertEquals(0, runMultiSensor(lin, raw, gyro, ChopDetector()).size)
+        assertEquals(0, runMultiSensor(lin, raw, gyro, ChopDetector(ChopDetector.HIGH)).size)
+    }
+
+    @Test
+    fun shortCloseRangeFlingOntoBedDoesNotFire() {
+        // Close-range downward fling onto bed: launch (+42), brief 65 ms free-fall, impact + bounce.
+        val lin = Trace(4000).apply {
+            pulse(1000, 70, 42f, Z)
+            pulse(1150, 70, -50f, Z)
+            pulse(1230, 70, 36f, Z)
+            pulse(1310, 70, -20f, Z)
+            noise(0.1f)
+        }
+        val raw = Trace(4000).apply {
+            for (i in 0 until n) {
+                val t = i * STEP
+                z[i] = if (t in 1075L..1145L) 0.5f else lin.z[i] + 9.8f
+            }
+        }
+        // Even without gyro (budget phone), mid-motion free-fall rejects it.
+        val d = ChopDetector()
+        val fired = ArrayList<Long>()
+        for (i in 0 until lin.n) {
+            val ts = i * STEP * MS
+            d.addRawAccel(ts, raw.x[i], raw.y[i], raw.z[i])
+            if (d.add(ts, lin.x[i], lin.y[i], lin.z[i])) fired.add(i * STEP)
+        }
+        assertEquals(d.lastMotion, 0, fired.size)
+    }
+
+    @Test
+    fun flatBedBounceWithoutWristWhipDoesNotFire() {
+        // Springy mattress bounce along Z without wrist rotation (gyro near zero).
+        val lin = doubleChop(Z, amp = 45f, first = 1000, gap = 220, ms = 4000)
+        val raw = Trace(4000).apply {
+            for (i in 0 until n) z[i] = lin.z[i] + 9.8f
+        }
+        val gyro = Trace(4000).apply { noise(0.4f) }
+        assertEquals(0, runMultiSensor(lin, raw, gyro, ChopDetector()).size)
+    }
+
+    @Test
+    fun spinningTumbleOntoBedDoesNotFire() {
+        // Fast spin during toss elevates centripetal raw accel (~4 m/s²), bypassing raw free-fall,
+        // but unidirectional tumble rotation is caught by the gyroscope check.
+        val lin = doubleChop(Z, amp = 45f, first = 1000, gap = 220, ms = 4000)
+        val raw = Trace(4000).apply {
+            for (i in 0 until n) z[i] = lin.z[i] + 9.8f
+        }
+        val gyro = Trace(4000).apply {
+            pulse(980, 420, 15f, X) // phone flipping end-over-end in one direction
+            noise(0.2f)
+        }
+        assertEquals(0, runMultiSensor(lin, raw, gyro, ChopDetector()).size)
+    }
+
+    @Test
+    fun multiAxisBedTumbleDoesNotFire() {
+        // Chaotic 3D impacts on a bed (throw X, impact Z, slap Y, roll X) fail final-axis collinearity.
+        val t = Trace(4000).apply {
+            pulse(1000, 70, 42f, X)
+            pulse(1080, 70, -48f, Z)
+            pulse(1170, 70, 45f, Y)
+            pulse(1260, 70, -40f, X)
+            noise(0.1f)
+        }
+        assertEquals(0, fires(t).size)
+    }
+
+    @Test
+    fun sharpImpactRingingDoesNotFire() {
+        // High-frequency mattress/frame slap oscillation (peaks 20 ms apart, 80 ms total).
+        val t = Trace(3000).apply {
+            x[100] = 50f; x[101] = 35f
+            x[102] = -45f; x[103] = -30f
+            x[104] = 42f; x[105] = 28f
+            x[106] = -35f; x[107] = -20f
+        }
+        assertEquals(0, fires(t).size)
     }
 
     @Test

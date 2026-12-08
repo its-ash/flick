@@ -34,11 +34,15 @@ low / normal / high scales thresholds ×1.3 / ×1 / ×0.75.
   Algorithm: a motion starts at |a| ≥ floor (0.4 × threshold); its axis = |a|-weighted sum of
   samples ≥ floor, each sign-flipped to agree with the sum (± lobes add, the sideways wrist-turn
   part cancels). Lobes = same-sign runs of p = a·axis with |p| ≥ floor (end on sign change or
-  60 ms below); strong = peak ≥ threshold and ≤ 300 ms wide. Motion ends when no lobe is open
-  and the last peak is 200 ms old; fires with 3 strong alternating lobes in a row inside an
-  alternating chain of ≥ 4 (peaks ≤ 300 ms apart; Moto fires when the 1st or 4th swing is
-  weak), ≤ 8 strong in a row, ≤ 10 lobes total, so a continuous shake never fires and 3–4 chops
-  give one toggle. 500 ms cooldown. Fires ~0.2–0.45 s after Motorola (waits for the motion end).
+  60 ms below). At motion end (no lobe open, last peak 200 ms old), stored lobes are re-evaluated
+  against the final axis: strong = peak ≥ threshold, collinearity |p|/|a| ≥ 0.70, true width
+  20–300 ms; alternating peaks 45–300 ms apart; fires with 3 strong lobes in a row inside a
+  chain of ≥ 4 spanning ≥ 160 ms, ≤ 8 strong in a row, ≤ 10 lobes total. Bed-throw / drop
+  guards: raw accelerometer free-fall (|a_raw| < 3.0 m/s² for ≥ 90 ms, or < 2.5 m/s² for
+  ≥ 55 ms mid-motion) locks out firing for 1.5 s; when a gyroscope is present, the motion must
+  also show ≥ 3 alternating wrist-whip swings (≥ 2 strong, scaled with threshold) perpendicular
+  to the chop axis without tumbling (net rotation ≤ 2.0 rad and ≤ 0.72 × total travel). 500 ms
+  cooldown. Fires ~0.2–0.45 s after Motorola (waits for the motion end).
   Threshold (prefs `chop.threshold`, m/s², 15–60, default 30): Low / Medium / High = 40 / 30 / 22
   (setting the segmented control writes it), fine slider in Settings. On 2 recordings (36 Moto
   events): 30 → 36/36, 4 extra (deliberate gentle attempts Moto ignored); 35 → 36/36, 3 extra;
