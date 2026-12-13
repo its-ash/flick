@@ -6,7 +6,7 @@ run:
 	flutter pub get && flutter run
 
 build:
-	flutter pub get && flutter build apk --release
+	flutter pub get && flutter build apk --release --target-platform android-arm64
 
 test:
 	flutter analyze && flutter test
