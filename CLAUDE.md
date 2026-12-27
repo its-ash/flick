@@ -1,4 +1,4 @@
-# Flick (package: flick / com.itsash.flick)
+# Gesture (package: flick / com.itsash.flick)
 
 Gesture actions that run in the background. A native Kotlin foreground service
 reads the motion and proximity sensors, detects gestures and runs the action the
@@ -137,10 +137,10 @@ reproduced on hardware (no device here); verified with synthetic traces.
 
 ## Release (Ash Store)
 
-- `store.json` (id `flick`, repo its-ash/flick), `store.mk`, `index.html` +
-  `CNAME` (`flick.itsash.in`). See `../ash-store/store-kit/STORE.md`.
+- `store.json` (id `flick`, repo its-ash/gesture), `store.mk`, `index.html` +
+  `CNAME` (`gesture.itsash.in`). See `../ash-store/store-kit/STORE.md`.
 - `make deploy` = bump version → build → commit, tag `vX.Y.Z`, push → GitHub
-  release with `flick.apk` → topics, homepage, Pages. Never create releases,
+  release with `gesture.apk` → topics, homepage, Pages. Never create releases,
   tags or asset names by hand.
 - Do not edit `store.mk` here. Edit `../ash-store/store-kit/store.mk`, then run
   `make store-sync` at the workspace root.

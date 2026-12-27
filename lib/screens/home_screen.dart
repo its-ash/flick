@@ -54,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
       listenable: store,
       builder: (context, _) => UiScaffold(
         appBar: UiAppBar(
-          title: 'Flick',
+          title: 'Gesture',
           actions: [
             UiIconButton(
               Icons.settings_rounded,
