@@ -17,7 +17,7 @@ class FlickApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return UiApp(
-      title: 'Gesture',
+      title: 'Flick',
       home: HomeScreen(store: store),
     );
   }

@@ -22,7 +22,7 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
 
     <application
-        android:label="Gesture"
+        android:label="Flick"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -76,7 +76,7 @@
             android:name=".EventsTileService"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="Gestures"
+            android:label="Flicks"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>

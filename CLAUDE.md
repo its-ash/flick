@@ -1,23 +1,23 @@
-# Gesture (package: flick / com.itsash.flick)
+# Flick (package: flick / com.itsash.flick)
 
-Gesture actions that run in the background. A native Kotlin foreground service
+Flick actions that run in the background. A native Kotlin foreground service
 reads the motion and proximity sensors, detects gestures and runs the action the
 user picked. Flutter is only the settings UI.
 
 ## Gestures → actions
 
-| Gesture | Sensor | Default action | Notes |
+| Flick | Sensor | Default action | Notes |
 |---|---|---|---|
 | Pick up | accelerometer (gravity) | wake screen | only while the screen is off; phone must rest flat ≥ 1 s first |
 | Wave over | proximity (wake-up variant if present) | wake screen | only while the screen is off; near 80–1000 ms |
-| Chop twice | linear acceleration (fallback: accelerometer + filter); proximity only if "Pocket gate" is on | flashlight | 4 alternating strong lobes (two whip chops ~240 ms apart) along one axis, any direction/orientation; see Gesture design |
+| Chop twice | linear acceleration (fallback: accelerometer + filter); proximity only if "Pocket gate" is on | flashlight | 4 alternating strong lobes (two whip chops ~240 ms apart) along one axis, any direction/orientation; see Flick design |
 | Twist twice | gyroscope X/Y (any orientation) | camera | 3 alternating peaks (out, back, out) within 1.6 s; adaptive threshold |
 | Flip | accelerometer (gravity z) | Do Not Disturb (fixed) | face down 1.5 s → DND on; face up → previous mode back |
 
 Actions: `wake`, `flashlight`, `camera`, `media` (play/pause), `dnd`. Sensitivity
 low / normal / high scales thresholds ×1.3 / ×1 / ×0.75.
 
-## Gesture design
+## Flick design
 
 - Twist threshold = max(floor × sensitivity, K × recent motion RMS) (`NoiseTracker`); floor =
   default or trained value (prefs `calib.twist`, Train = 3 gestures, 65 % of the median peak).
@@ -110,7 +110,7 @@ reproduced on hardware (no device here); verified with synthetic traces.
     starts, so with "Display over other apps" granted it shows a 1 px overlay for
     the moment of the start (required from Android 15). DND needs notification
     policy access.
-  - `EventsPrefs.kt`: SharedPreferences `flick_prefs`; `Gesture` and `Action`
+  - `EventsPrefs.kt`: SharedPreferences `flick_prefs`; `Flick` and `Action`
     enums (keys shared with `lib/events/gesture.dart`, keep them in sync).
   - `SystemHooks.kt`: `BootReceiver` (BOOT_COMPLETED, MY_PACKAGE_REPLACED) and
     `EventsTileService` (Quick Settings toggle).
@@ -137,10 +137,10 @@ reproduced on hardware (no device here); verified with synthetic traces.
 
 ## Release (Ash Store)
 
-- `store.json` (id `flick`, repo its-ash/gesture), `store.mk`, `index.html` +
-  `CNAME` (`gesture.itsash.in`). See `../ash-store/store-kit/STORE.md`.
+- `store.json` (id `flick`, repo its-ash/flick), `store.mk`, `index.html` +
+  `CNAME` (`flick.itsash.in`). See `../ash-store/store-kit/STORE.md`.
 - `make deploy` = bump version → build → commit, tag `vX.Y.Z`, push → GitHub
-  release with `gesture.apk` → topics, homepage, Pages. Never create releases,
+  release with `flick.apk` → topics, homepage, Pages. Never create releases,
   tags or asset names by hand.
 - Do not edit `store.mk` here. Edit `../ash-store/store-kit/store.mk`, then run
   `make store-sync` at the workspace root.

@@ -1,8 +1,8 @@
-# Gesture
+# Flick
 
 Phone gestures that work in the background: chop twice for light, twist for camera.
 
-**[Website](https://gesture.itsash.in)** · **[Download APK](https://github.com/its-ash/gesture/releases/latest/download/gesture.apk)** · Get it in **[Ash Store](https://store.itsash.in)**
+**[Website](https://flick.itsash.in)** · **[Download APK](https://github.com/its-ash/flick/releases/latest/download/flick.apk)** · Get it in **[Ash Store](https://store.itsash.in)**
 
 ## Features
 
@@ -20,12 +20,12 @@ Phone gestures that work in the background: chop twice for light, twist for came
 
 ## Install
 
-- **Ash Store**: install [Ash Store](https://store.itsash.in) once, then install and update Gesture from it.
-- **APK**: download the [latest APK](https://github.com/its-ash/gesture/releases/latest/download/gesture.apk) on your phone and open it. Allow your browser to install unknown apps if Android asks.
+- **Ash Store**: install [Ash Store](https://store.itsash.in) once, then install and update Flick from it.
+- **APK**: download the [latest APK](https://github.com/its-ash/flick/releases/latest/download/flick.apk) on your phone and open it. Allow your browser to install unknown apps if Android asks.
 
 Requires Android 8.0 (API 26) or later. Turn on **Gestures** in the app, then allow what it asks for:
 running in the background, "Display over other apps" (to open the camera) and
-Do Not Disturb access (for Flip). Some phones (Xiaomi, Oppo, Vivo, Samsung) also need Gesture
+Do Not Disturb access (for Flip). Some phones (Xiaomi, Oppo, Vivo, Samsung) also need Flick
 set to "No restrictions" in battery settings to keep running.
 
 ## Develop
@@ -44,7 +44,7 @@ make deploy        # bump version, build, tag, push, GitHub release (see store.m
 
 `make deploy` follows the Ash Store kit (`store.mk`, `store.json`): it bumps the
 version in `pubspec.yaml`, builds, commits, tags `vX.Y.Z`, pushes, and publishes
-a GitHub release with `gesture.apk`. Ash Store and the website pick up the new
+a GitHub release with `flick.apk`. Ash Store and the website pick up the new
 version from that release.
 
 ## Project layout
@@ -63,7 +63,7 @@ android/app/src/main/kotlin/com/itsash/flick/
 ├── EventsService.kt              # foreground service: sensors → detectors → actions
 ├── Detectors.kt                  # pure chop / twist / pickup / wave / flip detectors
 ├── ActionRunner.kt               # flashlight, camera, wake, media, Do Not Disturb
-├── EventsPrefs.kt                # shared settings (Gesture, Action enums)
+├── EventsPrefs.kt                # shared settings (Flick, Action enums)
 ├── SystemHooks.kt                # boot receiver + Quick Settings tile
 └── MainActivity.kt               # channel handlers
 android/app/src/test/…/DetectorsTest.kt
