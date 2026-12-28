@@ -83,7 +83,7 @@ release: $(RELEASE_DEPS)
 	gh release create $(TAG) $(DIST)/$(STORE_ID).apk $(DIST)/$(STORE_ID).apk.sha256 $(EXTRA_ASSETS) \
 		--repo $(STORE_REPO) --title "$(STORE_NAME) $(TAG)" --generate-notes --latest
 	@$(MAKE) --no-print-directory store-meta
-	@gh api -X POST repos/its-ash/ash-store/dispatches -f event_type=catalog-refresh >/dev/null 2>&1 || true
+	@gh api -X POST repos/its-ash/app-store/dispatches -f event_type=catalog-refresh >/dev/null 2>&1 || true
 	@echo "== released $(STORE_NAME) $(TAG): https://github.com/$(STORE_REPO)/releases/tag/$(TAG)"
 
 store-meta:
